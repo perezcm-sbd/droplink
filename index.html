@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>DropLink</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --v:#7c3aed;--vl:#a78bfa;--vd:#4c1d95;--vg:rgba(124,58,237,.22);
+  --t:#0d9488;--tl:#5eead4;--td:#134e4a;
+  --g:#d97706;--gl:#fbbf24;
+  --bg:#0a0a12;--bg2:#11111f;
+  --sf:rgba(255,255,255,.045);--bd:rgba(255,255,255,.08);--bda:rgba(124,58,237,.4);
+  --tx:#f0eeff;--txm:rgba(240,238,255,.52);--txf:rgba(240,238,255,.22);
+  --r:16px;--rs:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.013) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.013) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+.o1{width:480px;height:480px;background:radial-gradient(circle,rgba(124,58,237,.16) 0%,transparent 70%);top:-130px;left:-90px}
+.o2{width:380px;height:380px;background:radial-gradient(circle,rgba(13,148,136,.14) 0%,transparent 70%);bottom:-90px;right:-70px}
+.o3{width:260px;height:260px;background:radial-gradient(circle,rgba(217,119,6,.09) 0%,transparent 70%);top:42%;left:58%}
+.app{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:1.5rem 1.25rem 4rem}
+
+/* Header */
+header{text-align:center;padding:2.5rem 0 1.75rem}
+.logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:1rem}
+.logo-icon{width:44px;height:44px;background:linear-gradient(135deg,var(--v),var(--t));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.logo-txt{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;background:linear-gradient(90deg,var(--vl),var(--tl),var(--gl));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.tagline{font-size:14px;color:var(--txm);font-weight:300}
+
+/* Steps */
+.steps{display:flex;align-items:center;justify-content:center;margin:1.75rem 0;font-size:12px}
+.step{display:flex;align-items:center;gap:7px;color:var(--txf);transition:color .3s}
+.step.active{color:var(--tl)}.step.done{color:var(--vl)}
+.snum{width:22px;height:22px;border-radius:50%;border:1px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+.step.active .snum{background:var(--t);border-color:var(--t);color:#fff}
+.step.done .snum{background:var(--v);border-color:var(--v);color:#fff}
+.sline{width:36px;height:1px;background:var(--bd);margin:0 4px}
+
+/* Card */
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:1.75rem;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:border-color .3s}
+.card:hover{border-color:var(--bda)}
+.ctitle{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:9px}
+
+/* Mode buttons */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.5rem}
+.mbtn{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rs);padding:1.1rem;cursor:pointer;text-align:center;transition:all .22s;color:var(--tx);font-family:'DM Sans',sans-serif;width:100%}
+.mbtn:hover{border-color:var(--vl);background:rgba(124,58,237,.08)}
+.mbtn.sel{border-color:var(--v);background:rgba(124,58,237,.14);box-shadow:0 0 18px rgba(124,58,237,.18)}
+.mbtn .mi{font-size:28px;margin-bottom:7px}
+.mbtn .ml{font-family:'Syne',sans-serif;font-size:14px;font-weight:600;display:block;margin-bottom:3px}
+.mbtn .md{font-size:11px;color:var(--txm);font-weight:300}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:.7rem 1.6rem;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:500;cursor:pointer;transition:all .22s;border:none;text-decoration:none;white-space:nowrap}
+.btn-p{background:linear-gradient(135deg,var(--v),#6d28d9);color:#fff;box-shadow:0 4px 18px rgba(124,58,237,.32)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 26px rgba(124,58,237,.48)}
+.btn-t{background:linear-gradient(135deg,var(--t),#0f766e);color:#fff;box-shadow:0 4px 18px rgba(13,148,136,.3)}
+.btn-t:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(13,148,136,.46)}
+.btn-g{background:transparent;color:var(--txm);border:1px solid var(--bd)}
+.btn-g:hover{border-color:var(--bda);color:var(--tx)}
+.btn-full{width:100%}
+
+/* QR */
+.qrwrap{display:flex;flex-direction:column;align-items:center;gap:1.1rem}
+#qrcode{background:#fff;padding:14px;border-radius:10px;display:inline-block;box-shadow:0 0 0 1px rgba(124,58,237,.28),0 8px 30px rgba(124,58,237,.18)}
+.sid{font-family:'Courier New',monospace;font-size:13px;background:rgba(255,255,255,.05);border:1px solid var(--bd);border-radius:7px;padding:.4rem 1rem;color:var(--tl);letter-spacing:3px;text-align:center}
+.curl{font-size:11px;color:var(--txf);text-align:center;word-break:break-all;max-width:300px;line-height:1.5}
+
+/* Code input */
+.cinput{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--bd);border-radius:50px;padding:.7rem 1.25rem;color:var(--tx);font-family:'Courier New',monospace;font-size:18px;letter-spacing:4px;text-align:center;outline:none;transition:border-color .22s;width:100%}
+.cinput:focus{border-color:var(--t);box-shadow:0 0 0 3px rgba(13,148,136,.13)}
+.cinput::placeholder{letter-spacing:1px;font-size:12px;color:var(--txf);font-family:'DM Sans',sans-serif}
+
+/* Status bar */
+.sbar{display:flex;align-items:center;gap:8px;padding:.65rem 1.1rem;border-radius:50px;font-size:13px;font-weight:500;transition:all .3s}
+.sbar.disc{background:rgba(255,255,255,.04);border:1px solid var(--bd);color:var(--txm)}
+.sbar.conn{background:rgba(217,119,6,.09);border:1px solid rgba(217,119,6,.28);color:var(--gl)}
+.sbar.ok{background:rgba(13,148,136,.09);border:1px solid rgba(13,148,136,.28);color:var(--tl)}
+.sbar.err{background:rgba(220,38,38,.09);border:1px solid rgba(220,38,38,.28);color:#f87171}
+.sdot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.sbar.conn .sdot{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.65)}}
+
+/* Drop zone */
+.dz{border:2px dashed var(--bd);border-radius:var(--r);padding:2.5rem 1.5rem;text-align:center;cursor:pointer;transition:all .22s;user-select:none}
+.dz:hover,.dz.over{border-color:var(--vl);background:rgba(124,58,237,.05)}
+.dz.over{box-shadow:0 0 36px rgba(124,58,237,.16) inset}
+.di{font-size:42px;margin-bottom:.8rem;opacity:.55}
+.dt{font-family:'Syne',sans-serif;font-size:15px;font-weight:600;margin-bottom:4px}
+.ds{font-size:12px;color:var(--txm);font-weight:300}
+#fi{display:none}
+
+/* File items */
+.flist{display:flex;flex-direction:column;gap:7px;margin-top:.9rem;max-height:260px;overflow-y:auto}
+.flist::-webkit-scrollbar{width:3px}
+.flist::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px}
+.fitem{background:rgba(255,255,255,.035);border:1px solid var(--bd);border-radius:9px;padding:.65rem .9rem;display:flex;align-items:center;gap:10px}
+.fico{font-size:18px;flex-shrink:0}
+.finfo{flex:1;min-width:0}
+.fname{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsize{font-size:11px;color:var(--txm)}
+.fprog{height:2px;background:var(--bd);border-radius:1px;overflow:hidden;margin-top:5px}
+.fpbar{height:100%;background:linear-gradient(90deg,var(--v),var(--tl));transition:width .15s;width:0%}
+.fst{font-size:11px;font-weight:500;padding:2px 9px;border-radius:50px;flex-shrink:0}
+.st-w{background:rgba(255,255,255,.05);color:var(--txm)}
+.st-s{background:rgba(124,58,237,.18);color:var(--vl)}
+.st-d{background:rgba(13,148,136,.18);color:var(--tl)}
+
+/* Received */
+.ritem{background:rgba(13,148,136,.055);border:1px solid rgba(13,148,136,.18);border-radius:9px;padding:.65rem .9rem;display:flex;align-items:center;gap:10px}
+
+/* Grid */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.sep{height:1px;background:linear-gradient(90deg,transparent,var(--g),transparent);margin:1.25rem 0;opacity:.25}
+.empty{text-align:center;padding:1.75rem;color:var(--txf);font-size:12.5px}
+.tip{background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.18);border-radius:var(--rs);padding:.9rem 1rem;font-size:12.5px;color:var(--vl);margin-bottom:1.25rem;line-height:1.7}
+.sec{display:none}.sec.active{display:block}
+.isteps{display:flex;flex-direction:column;gap:10px;margin-top:.5rem}
+.istep{display:flex;align-items:flex-start;gap:10px}
+.inum{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--v),var(--t));display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:1px}
+.itxt{font-size:12.5px;color:var(--txm);line-height:1.65}
+.itxt strong{color:var(--tx);font-weight:500}
+.spdg{display:inline-flex;align-items:center;gap:5px;background:rgba(217,119,6,.09);border:1px solid rgba(217,119,6,.22);color:var(--gl);font-size:11.5px;font-weight:500;padding:3px 10px;border-radius:50px}
+.tot{display:flex;align-items:center;justify-content:space-between;margin-top:.9rem;padding-top:.9rem;border-top:1px solid var(--bd);font-size:12.5px;color:var(--txm)}
+.tot strong{color:var(--gl)}
+.cc{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.peer-ok{background:rgba(13,148,136,.07);border:1px solid rgba(13,148,136,.18);border-radius:var(--rs);padding:.9rem;font-size:13px;color:var(--tl);margin-bottom:.9rem}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}.mgrid{grid-template-columns:1fr}.app{padding:1rem 1rem 3rem}}
+
+/* Loader */
+.loader{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+<div class="app">
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <span class="logo-txt">DropLink</span>
+  </div>
+  <p class="tagline">Transferència P2P directa · Sense núvol · Sense límit de pes</p>
+</header>
+
+<!-- Steps -->
+<div class="steps">
+  <div class="step active" id="si1"><div class="snum">1</div><span>Rol</span></div>
+  <div class="sline"></div>
+  <div class="step" id="si2"><div class="snum">2</div><span>Connexió</span></div>
+  <div class="sline"></div>
+  <div class="step" id="si3"><div class="snum">3</div><span>Transferir</span></div>
+</div>
+
+<!-- ===== STEP 1: ROL ===== -->
+<div class="sec active" id="s1">
+  <div class="card">
+    <div class="ctitle">🎯 Quin és el teu dispositiu?</div>
+    <div class="mgrid">
+      <button class="mbtn sel" id="bh" onclick="selRole('host')">
+        <div class="mi">💻</div>
+        <span class="ml">Emissor</span>
+        <span class="md">Genera el QR · Envia i rep fitxers</span>
+      </button>
+      <button class="mbtn" id="bg" onclick="selRole('guest')">
+        <div class="mi">📱</div>
+        <span class="ml">Receptor</span>
+        <span class="md">Escaneja el QR · Rep i envia fitxers</span>
+      </button>
+    </div>
+
+    <div class="tip">
+      💡 <strong>Sense WiFi públic:</strong> activa el <strong>punt d'accés mòbil (hotspot)</strong> al telèfon i connecta l'ordinador a aquella xarxa. Ambdós dispositius necessiten accés a internet (dades mòbils o WiFi) per establir la connexió inicial — després la transferència és <strong>P2P directa</strong>.
+    </div>
+
+    <div class="isteps" id="inst-h">
+      <div class="istep"><div class="inum">1</div><div class="itxt">Obre l'app a l'<strong>ordinador</strong> (GitHub Pages) i tria Emissor → es genera el QR</div></div>
+      <div class="istep"><div class="inum">2</div><div class="itxt">Escaneja el QR amb el mòbil → s'obre l'app automàticament com a Receptor</div></div>
+      <div class="istep"><div class="inum">3</div><div class="itxt">Ambdós necessiten <strong>internet</strong> (hotspot o WiFi) per a la connexió inicial</div></div>
+      <div class="istep"><div class="inum">4</div><div class="itxt">Un cop connectats, la transferència és <strong>P2P directa</strong> sense passar per cap servidor ✓</div></div>
+    </div>
+    <div class="isteps" id="inst-g" style="display:none">
+      <div class="istep"><div class="inum">1</div><div class="itxt">Escaneja el QR de l'ordinador o introdueix el <strong>codi de sessió</strong></div></div>
+      <div class="istep"><div class="inum">2</div><div class="itxt">Connecta automàticament i pots <strong>enviar i rebre</strong> fitxers</div></div>
+    </div>
+
+    <div class="sep"></div>
+    <button class="btn btn-p btn-full" onclick="goCon()">
+      Continuar → <span id="rtxt">Crear sessió</span>
+    </button>
+  </div>
+</div>
+
+<!-- ===== STEP 2: CONNEXIÓ ===== -->
+<div class="sec" id="s2">
+  <div class="grid2">
+
+    <!-- HOST: QR panel -->
+    <div class="card" id="ph">
+      <div class="ctitle">📡 La teva sessió</div>
+      <div class="qrwrap">
+        <div id="qrcode"></div>
+        <div class="sid" id="sid-disp">Generant...</div>
+        <div class="curl" id="curl-disp"></div>
+        <div class="cc">
+          <button class="btn btn-g" onclick="copySid()">📋 Copiar codi</button>
+          <button class="btn btn-g" onclick="regenSid()">🔄 Nou codi</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GUEST: input panel -->
+    <div class="card" id="pg" style="display:none">
+      <div class="ctitle">🔗 Connectar</div>
+      <p style="font-size:12.5px;color:var(--txm);margin-bottom:1.2rem;line-height:1.65">
+        Introdueix el codi de 6 caràcters que apareix a l'emissor, o escaneja el QR per connectar automàticament.
+      </p>
+      <input type="text" class="cinput" id="gc" placeholder="ABC123" maxlength="6" oninput="this.value=this.value.toUpperCase()" style="margin-bottom:.9rem">
+      <button class="btn btn-t btn-full" onclick="joinSess()">Connectar →</button>
+    </div>
+
+    <!-- Status card -->
+    <div class="card">
+      <div class="ctitle">📶 Estat de la connexió</div>
+      <div class="sbar disc" id="csb" style="margin-bottom:1rem">
+        <div class="sdot"></div>
+        <span id="cst">Inicialitzant...</span>
+      </div>
+      <div id="pinfo" style="display:none">
+        <div class="peer-ok">✅ Connectat amb <strong id="pname">el dispositiu</strong></div>
+        <button class="btn btn-p btn-full" onclick="goTrans()">Iniciar transferència →</button>
+      </div>
+    </div>
+
+  </div>
+  <div style="text-align:center;margin-top:1rem">
+    <button class="btn btn-g" onclick="goRole()">← Tornar</button>
+  </div>
+</div>
+
+<!-- ===== STEP 3: TRANSFERÈNCIA ===== -->
+<div class="sec" id="s3">
+  <div class="sbar ok" id="tsb" style="margin-bottom:1.25rem">
+    <div class="sdot"></div>
+    <span id="tst">Connectat · Llest per transferir</span>
+    <div style="margin-left:auto">
+      <span class="spdg" id="spd" style="display:none">⚡ <span id="spdv">0</span> MB/s</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <!-- Send -->
+    <div class="card">
+      <div class="ctitle">📤 Enviar fitxers</div>
+      <div class="dz" id="dz" onclick="document.getElementById('fi').click()">
+        <div class="di">📂</div>
+        <div class="dt">Arrossega fitxers aquí</div>
+        <div class="ds">o fes clic per seleccionar</div>
+        <div class="ds" style="margin-top:3px;color:var(--tl)">Qualsevol format · Sense límit de pes</div>
+      </div>
+      <input type="file" id="fi" multiple onchange="addFiles(this.files)">
+      <div class="flist" id="sfl"><div class="empty" id="se">Cap fitxer seleccionat</div></div>
+      <div id="sctrl" style="display:none;flex-wrap:wrap;gap:7px;margin-top:.9rem">
+        <button class="btn btn-p" id="bsa" onclick="sendAll()">⚡ Enviar tot</button>
+        <button class="btn btn-g" onclick="clearList()">🗑 Netejar</button>
+      </div>
+      <div class="tot" id="stot" style="display:none">
+        <span>Enviat:</span><strong id="sbytes">0 B</strong>
+      </div>
+    </div>
+
+    <!-- Received -->
+    <div class="card">
+      <div class="ctitle">📥 Fitxers rebuts</div>
+      <div class="flist" id="rl"><div class="empty" id="re">Esperant fitxers...</div></div>
+      <div class="tot" id="rtot" style="display:none">
+        <span>Rebut:</span><strong id="rbytes">0 B</strong>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:1.25rem">
+    <button class="btn btn-g" onclick="disc()">❌ Desconnectar</button>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+// ===== STATE =====
+let role = 'host';
+let peer = null;       // PeerJS instance
+let conn = null;       // PeerJS DataConnection
+let sessId = '';
+let connected = false;
+let filesToSend = [];
+let sentBytes = 0, rcvBytes = 0;
+let rcvMeta = null, rcvChunks = [], rcvReceived = 0;
+let spdTimer = null, lastTotal = 0;
+
+// ===== ROLE =====
+function selRole(r) {
+  role = r;
+  document.getElementById('bh').classList.toggle('sel', r === 'host');
+  document.getElementById('bg').classList.toggle('sel', r === 'guest');
+  document.getElementById('rtxt').textContent = r === 'host' ? 'Crear sessió' : 'Unir-me';
+  document.getElementById('inst-h').style.display = r === 'host' ? 'flex' : 'none';
+  document.getElementById('inst-g').style.display = r === 'guest' ? 'flex' : 'none';
+}
+
+// ===== NAVIGATION =====
+function goRole() { cleanup(); showSec('s1'); setStep(1); }
+
+function goCon() {
+  showSec('s2'); setStep(2);
+  document.getElementById('ph').style.display = role === 'host' ? '' : 'none';
+  document.getElementById('pg').style.display = role === 'guest' ? '' : 'none';
+  if (role === 'host') initHost(); else updConn('disc', 'Introdueix el codi de l\'emissor');
+}
+
+function goTrans() { showSec('s3'); setStep(3); startSpd(); }
+
+function showSec(id) {
+  document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function setStep(n) {
+  [1,2,3].forEach(i => {
+    const e = document.getElementById('si' + i);
+    e.className = 'step' + (i < n ? ' done' : i === n ? ' active' : '');
+  });
+}
+
+// ===== PEERJS HOST =====
+function initHost() {
+  updConn('conn', 'Connectant al servidor de senyalització...');
+  // Generate a short readable ID
+  sessId = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const peerId = 'droplink-' + sessId;
+
+  peer = new Peer(peerId, { debug: 0 });
+
+  peer.on('open', id => {
+    updConn('conn', 'Esperant connexió del receptor...');
+    showQR(sessId);
+  });
+
+  peer.on('connection', c => {
+    conn = c;
+    setupConn(conn, 'Mòbil');
+  });
+
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') {
+      // ID taken, try another
+      sessId = Math.random().toString(36).slice(2, 8).toUpperCase();
+      peer.destroy();
+      initHost();
+    } else {
+      updConn('err', 'Error: ' + (e.message || e.type));
+    }
+  });
+}
+
+// ===== PEERJS GUEST =====
+function joinSess() {
+  const code = document.getElementById('gc').value.trim().toUpperCase();
+  if (code.length < 4) { alert('Introdueix el codi de l\'emissor'); return; }
+  sessId = code;
+  updConn('conn', 'Connectant...');
+
+  peer = new Peer({ debug: 0 });
+  peer.on('open', () => {
+    conn = peer.connect('droplink-' + sessId, { reliable: true, serialization: 'raw' });
+    setupConn(conn, 'Ordinador');
+  });
+  peer.on('error', e => updConn('err', 'No s\'ha trobat la sessió. Comprova el codi.'));
+}
+
+// ===== CONNECTION SETUP =====
+function setupConn(c, peerName) {
+  c.on('open', () => {
+    connected = true;
+    updConn('ok', 'Connectat!');
+    document.getElementById('pinfo').style.display = 'block';
+    document.getElementById('pname').textContent = peerName;
+    // Send hello with raw-compatible method
+    sendMsg({ type: 'hello', name: role === 'host' ? 'Ordinador' : 'Mòbil' });
+  });
+
+  c.on('data', data => handleData(data));
+
+  c.on('close', () => {
+    connected = false;
+    updConn('err', 'Connexió tancada');
+    if (document.getElementById('s3').classList.contains('active')) {
+      document.getElementById('tsb').className = 'sbar err';
+      document.getElementById('tst').textContent = 'Desconnectat';
+      clearInterval(spdTimer);
+    }
+  });
+
+  c.on('error', e => updConn('err', 'Error: ' + e.message));
+}
+
+// ===== DATA HANDLING =====
+// Protocol: JSON control messages as strings, binary as ArrayBuffer
+// We use a simple framing: first send a JSON string, then the binary chunks
+
+function sendMsg(obj) {
+  if (conn && conn.open) conn.send(JSON.stringify(obj));
+}
+
+function sendBin(buf) {
+  if (conn && conn.open) conn.send(buf);
+}
+
+function handleData(data) {
+  if (typeof data === 'string') {
+    const msg = JSON.parse(data);
+    if (msg.type === 'hello') {
+      document.getElementById('pname').textContent = msg.name;
+    } else if (msg.type === 'file_start') {
+      rcvMeta = msg;
+      rcvChunks = [];
+      rcvReceived = 0;
+      addRecvItem(msg.name, msg.size);
+    } else if (msg.type === 'file_end') {
+      finalizeRecv(rcvMeta);
+      rcvMeta = null; rcvChunks = []; rcvReceived = 0;
+    }
+  } else if (data instanceof ArrayBuffer) {
+    if (!rcvMeta) return;
+    rcvChunks.push(data);
+    rcvReceived += data.byteLength;
+    rcvBytes += data.byteLength;
+    const pct = Math.min(100, Math.round(rcvReceived / rcvMeta.size * 100));
+    const bar = document.getElementById('rp-' + sid(rcvMeta.name));
+    if (bar) bar.style.width = pct + '%';
+    document.getElementById('rbytes').textContent = fmtB(rcvBytes);
+    document.getElementById('rtot').style.display = 'flex';
+  }
+}
+
+// ===== QR =====
+function showQR(code) {
+  document.getElementById('sid-disp').textContent = code;
+
+  // Build the public URL (works on GitHub Pages or any web server)
+  const base = window.location.href.split('?')[0];
+  const url = base + '?join=' + code;
+  document.getElementById('curl-disp').textContent = url;
+
+  const qEl = document.getElementById('qrcode');
+  qEl.innerHTML = '';
+  try {
+    new QRCode(qEl, { text: url, width: 190, height: 190, colorDark: '#111', colorLight: '#fff', correctLevel: QRCode.CorrectLevel.M });
+  } catch(e) {
+    qEl.innerHTML = `<div style="width:190px;height:190px;background:#fff;display:flex;align-items:center;justify-content:center;border-radius:8px;padding:12px;font-size:13px;color:#333;text-align:center;word-break:break-all">${url}</div>`;
+  }
+}
+
+function regenSid() {
+  cleanup();
+  document.getElementById('pinfo').style.display = 'none';
+  document.getElementById('qrcode').innerHTML = '';
+  initHost();
+}
+
+// ===== SENDING FILES =====
+function addFiles(files) {
+  const listEl = document.getElementById('sfl');
+  const emptyEl = document.getElementById('se');
+  Array.from(files).forEach(f => {
+    filesToSend.push(f);
+    const item = mkItem(f);
+    listEl.insertBefore(item, emptyEl);
+    emptyEl.style.display = 'none';
+  });
+  if (filesToSend.length) {
+    document.getElementById('sctrl').style.display = 'flex';
+    document.getElementById('stot').style.display = 'flex';
+  }
+}
+
+function mkItem(f) {
+  const d = document.createElement('div');
+  d.className = 'fitem'; d.id = 'fi-' + sid(f.name);
+  d.innerHTML = `<div class="fico">${fIcon(f.name)}</div><div class="finfo"><div class="fname">${esc(f.name)}</div><div class="fsize">${fmtB(f.size)}</div><div class="fprog"><div class="fpbar" id="fp-${sid(f.name)}"></div></div></div><span class="fst st-w" id="fs-${sid(f.name)}">Pendent</span>`;
+  return d;
+}
+
+async function sendAll() {
+  if (!connected || !conn) { alert('Espera a estar connectat per enviar fitxers.'); return; }
+  document.getElementById('bsa').disabled = true;
+  for (const f of filesToSend) {
+    const stEl = document.getElementById('fs-' + sid(f.name));
+    if (stEl && stEl.textContent === 'Enviat ✓') continue;
+    await sendFile(f);
+  }
+  document.getElementById('bsa').disabled = false;
+}
+
+async function sendFile(f) {
+  const id = sid(f.name);
+  const stEl = document.getElementById('fs-' + id);
+  const barEl = document.getElementById('fp-' + id);
+  if (stEl) { stEl.className = 'fst st-s'; stEl.textContent = 'Enviant...'; }
+
+  sendMsg({ type: 'file_start', name: f.name, size: f.size, mime: f.type });
+
+  const CHUNK = 64 * 1024;
+  let offset = 0;
+
+  while (offset < f.size) {
+    await new Promise(res => {
+      const reader = new FileReader();
+      reader.onload = async e => {
+        const buf = e.target.result;
+        // Backpressure: wait if buffer is full
+        while (conn.dataChannel && conn.dataChannel.bufferedAmount > 16 * 1024 * 1024) {
+          await new Promise(r => setTimeout(r, 50));
+        }
+        sendBin(buf);
+        offset += buf.byteLength;
+        sentBytes += buf.byteLength;
+        if (barEl) barEl.style.width = Math.min(100, Math.round(offset / f.size * 100)) + '%';
+        document.getElementById('sbytes').textContent = fmtB(sentBytes);
+        res();
+      };
+      reader.readAsArrayBuffer(f.slice(offset, offset + CHUNK));
+    });
+  }
+
+  sendMsg({ type: 'file_end', name: f.name });
+  if (stEl) { stEl.className = 'fst st-d'; stEl.textContent = 'Enviat ✓'; }
+  if (barEl) barEl.style.width = '100%';
+}
+
+// ===== RECEIVING =====
+function addRecvItem(name, size) {
+  document.getElementById('re').style.display = 'none';
+  const l = document.getElementById('rl');
+  const d = document.createElement('div');
+  d.className = 'ritem'; d.id = 'ri-' + sid(name);
+  d.innerHTML = `<div class="fico">${fIcon(name)}</div><div class="finfo"><div class="fname">${esc(name)}</div><div class="fsize">${fmtB(size)}</div><div class="fprog"><div class="fpbar" id="rp-${sid(name)}" style="width:0%"></div></div></div><span class="fst st-s">Rebent...</span>`;
+  l.appendChild(d);
+}
+
+function finalizeRecv(meta) {
+  const blob = new Blob(rcvChunks, { type: meta.mime || 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const item = document.getElementById('ri-' + sid(meta.name));
+  if (item) {
+    const st = item.querySelector('.fst');
+    if (st) { st.className = 'fst st-d'; st.textContent = 'Rebut ✓'; }
+    const bar = document.getElementById('rp-' + sid(meta.name));
+    if (bar) bar.style.width = '100%';
+    const a = document.createElement('a');
+    a.href = url; a.download = meta.name;
+    a.className = 'btn btn-t';
+    a.style.cssText = 'padding:4px 14px;font-size:12px;margin-top:6px;display:inline-flex;';
+    a.textContent = '⬇ Desar';
+    item.querySelector('.finfo').appendChild(a);
+  }
+  document.getElementById('rtot').style.display = 'flex';
+}
+
+// ===== HELPERS =====
+function updConn(s, t) {
+  const b = document.getElementById('csb');
+  b.className = 'sbar ' + ({ disc:'disc', conn:'conn', ok:'ok', err:'err' }[s] || 'disc');
+  document.getElementById('cst').textContent = t;
+}
+
+function copySid() {
+  navigator.clipboard.writeText(sessId).then(() => {
+    const btn = event.currentTarget;
+    const orig = btn.textContent;
+    btn.textContent = '✅ Copiat!';
+    setTimeout(() => btn.textContent = orig, 2000);
+  }).catch(() => alert('Codi de sessió: ' + sessId));
+}
+
+function cleanup() {
+  if (peer) { peer.destroy(); peer = null; }
+  conn = null; connected = false;
+  clearInterval(spdTimer); sentBytes = 0; rcvBytes = 0; lastTotal = 0;
+  filesToSend = [];
+  document.getElementById('pinfo').style.display = 'none';
+  document.getElementById('qrcode').innerHTML = '';
+}
+
+function disc() { cleanup(); goRole(); }
+
+function clearList() {
+  filesToSend = []; sentBytes = 0;
+  document.getElementById('sfl').innerHTML = '<div class="empty" id="se">Cap fitxer seleccionat</div>';
+  document.getElementById('sctrl').style.display = 'none';
+  document.getElementById('stot').style.display = 'none';
+}
+
+function startSpd() {
+  spdTimer = setInterval(() => {
+    const total = sentBytes + rcvBytes;
+    const delta = total - lastTotal; lastTotal = total;
+    const mb = (delta / 1048576).toFixed(1);
+    const spd = document.getElementById('spd');
+    if (delta > 0) { spd.style.display = 'inline-flex'; document.getElementById('spdv').textContent = mb; }
+  }, 1000);
+}
+
+function sid(n) { return n.replace(/[^a-zA-Z0-9]/g, '_'); }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtB(b) { if (b<1024) return b+' B'; if (b<1048576) return (b/1024).toFixed(1)+' KB'; if (b<1073741824) return (b/1048576).toFixed(1)+' MB'; return (b/1073741824).toFixed(2)+' GB'; }
+function fIcon(n) {
+  const e = n.split('.').pop().toLowerCase();
+  if (['jpg','jpeg','png','gif','webp','svg','bmp','heic'].includes(e)) return '🖼️';
+  if (['mp4','mov','avi','mkv','webm','m4v'].includes(e)) return '🎬';
+  if (['pdf','doc','docx','txt','rtf','odt'].includes(e)) return '📄';
+  if (['mp3','wav','aac','flac','ogg','m4a'].includes(e)) return '🎵';
+  if (['zip','rar','7z','tar','gz'].includes(e)) return '📦';
+  return '📁';
+}
+
+// Drag & drop
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); addFiles(e.dataTransfer.files); });
+
+// Auto-join from QR URL param
+window.addEventListener('load', () => {
+  const p = new URLSearchParams(window.location.search);
+  const j = p.get('join');
+  if (j && j.length >= 4) {
+    selRole('guest'); goCon();
+    setTimeout(() => {
+      document.getElementById('gc').value = j.toUpperCase();
+      joinSess();
+    }, 600);
+  }
+});
+</script>
+</body>
+</html>
